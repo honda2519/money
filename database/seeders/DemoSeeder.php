@@ -4,11 +4,14 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
- * 公開デモ用の架空データ。直近3か月分（今月・先月・先々月）を作る。
+ * 公開デモ用の架空データ。デモ用アカウントと、直近3か月分（今月・先月・先々月）の取引を作る。
  * 実行のたびに「今日」を基準に作るので、いつ開いても最近の月にデータがある。
  */
 class DemoSeeder extends Seeder
@@ -17,15 +20,22 @@ class DemoSeeder extends Seeder
     {
         $this->call(CategorySeeder::class);
 
+        // パスワードはランダム。デモ用ログインボタンからだけ入れる。
+        $user = User::create([
+            'name' => 'デモユーザー',
+            'email' => config('demo.email'),
+            'password' => Hash::make(Str::random(40)),
+        ]);
+
         $today = CarbonImmutable::today();
 
         for ($i = 2; $i >= 0; $i--) {
             $month = $today->startOfMonth()->subMonths($i);
-            $this->seedMonth($month, $today);
+            $this->seedMonth($user, $month, $today);
         }
     }
 
-    private function seedMonth(CarbonImmutable $month, CarbonImmutable $today): void
+    private function seedMonth(User $user, CarbonImmutable $month, CarbonImmutable $today): void
     {
         // [日, 種別, カテゴリ, 金額, メモ]
         $rows = [
@@ -63,6 +73,7 @@ class DemoSeeder extends Seeder
             $category = Category::where('name', $categoryName)->where('type', $type)->firstOrFail();
 
             Transaction::create([
+                'user_id' => $user->id,
                 'date' => $date->toDateString(),
                 'type' => $type,
                 'category_id' => $category->id,

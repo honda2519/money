@@ -9,12 +9,26 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
     <header class="bg-white border-b border-slate-200">
-        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <a href="{{ route('months.show') }}" class="text-lg font-bold">家計簿</a>
-            <a href="{{ route('transactions.create') }}"
-               class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
-                ＋ 記録する
-            </a>
+
+            <div class="flex items-center gap-3 text-sm">
+                @auth
+                    <span class="hidden sm:inline text-slate-500">{{ auth()->user()->name }} さん</span>
+                    <a href="{{ route('transactions.create') }}"
+                       class="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
+                        ＋ 記録する
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="text-slate-500 hover:underline">ログアウト</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="text-slate-600 hover:underline">ログイン</a>
+                    <a href="{{ route('register') }}"
+                       class="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">新規登録</a>
+                @endauth
+            </div>
         </div>
     </header>
 

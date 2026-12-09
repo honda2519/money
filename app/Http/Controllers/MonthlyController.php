@@ -6,15 +6,18 @@ use App\Models\Transaction;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 class MonthlyController extends Controller
 {
     /** 月ごとの収支ページ。/months/2026-11 の形式。省略時は今月。 */
-    public function show(?string $month = null): View
+    public function show(Request $request, ?string $month = null): View
     {
         $current = $this->parseMonth($month);
 
+        // ログイン中のユーザー自身の取引だけを取り出す
         $transactions = Transaction::with('category')
+            ->ownedBy($request->user()->id)
             ->inMonth($current)
             ->orderByDesc('date')
             ->orderByDesc('id')

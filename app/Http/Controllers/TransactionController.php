@@ -6,9 +6,9 @@ use App\Http\Requests\TransactionRequest;
 use App\Models\Category;
 use App\Models\Transaction;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Contracts\View\View;
 
 class TransactionController extends Controller
 {
@@ -34,13 +34,18 @@ class TransactionController extends Controller
 
     public function store(TransactionRequest $request): RedirectResponse
     {
-        $transaction = Transaction::create($request->validated());
+        $transaction = Transaction::create([
+            ...$request->validated(),
+            'user_id' => $request->user()->id,
+        ]);
 
         return $this->backToMonth($transaction, '登録しました。');
     }
 
-    public function edit(Transaction $transaction): View
+    public function edit(Request $request, Transaction $transaction): View
     {
+        $this->ensureOwner($request, $transaction);
+
         return view('transactions.edit', [
             'transaction' => $transaction,
             'categories' => Category::orderBy('type', 'desc')->orderBy('id')->get(),
@@ -49,16 +54,26 @@ class TransactionController extends Controller
 
     public function update(TransactionRequest $request, Transaction $transaction): RedirectResponse
     {
+        $this->ensureOwner($request, $transaction);
+
         $transaction->update($request->validated());
 
         return $this->backToMonth($transaction, '更新しました。');
     }
 
-    public function destroy(Transaction $transaction): RedirectResponse
+    public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
+        $this->ensureOwner($request, $transaction);
+
         $transaction->delete();
 
         return $this->backToMonth($transaction, '削除しました。');
+    }
+
+    /** 他のユーザーの取引は、存在しないものとして404にする（IDを変えてのアクセス対策） */
+    private function ensureOwner(Request $request, Transaction $transaction): void
+    {
+        abort_unless((int) $transaction->user_id === (int) $request->user()->id, 404);
     }
 
     private function backToMonth(Transaction $transaction, string $message): RedirectResponse
